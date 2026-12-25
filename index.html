@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Bhondu.exe — A Little Love OS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Quicksand:wght@500;600;700&family=VT323&family=Great+Vibes&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    overflow: hidden;
+    font-family: 'Quicksand', sans-serif;
+    background: #ffd9ec;
+  }
+
+  /* ============================================
+     DESKTOP + WALLPAPER
+     ============================================ */
+  #desktop {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 20% 20%, #ffe8f3 0%, transparent 55%),
+      radial-gradient(circle at 80% 80%, #ffe0c8 0%, transparent 55%),
+      linear-gradient(160deg, #ffd9ec 0%, #ffc2e0 45%, #e0c8ff 100%);
+    overflow: hidden;
+  }
+  /* floating background hearts */
+  .bg-heart {
+    position: absolute;
+    font-size: 1.4rem;
+    opacity: 0.45;
+    pointer-events: none;
+    animation: bgHeartFloat linear infinite;
+  }
+  @keyframes bgHeartFloat {
+    0% { transform: translateY(0) rotate(0deg) scale(0.8); opacity: 0; }
+    15% { opacity: 0.5; }
+    100% { transform: translateY(-110vh) rotate(20deg) scale(1.1); opacity: 0; }
+  }
+
+  /* ============================================
+     TOP BAR — like a real OS
+     ============================================ */
+  .topbar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 42px;
+    background: linear-gradient(180deg, #ff9ecb, #ff7eb3);
+    display: flex;
+    align-items: center;
+    padding: 0 1rem;
+    justify-content: space-between;
+    font-size: 0.82rem;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(255, 100, 160, 0.4);
+    z-index: 50;
+    letter-spacing: 0.04em;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 0.5rem; }
+  .topbar-icon { font-size: 1.1rem; }
+  .topbar-right { font-family: 'VT323', monospace; font-size: 1.15rem; }
+
+  /* ============================================
+     DESKTOP ICONS
+     ============================================ */
+  .icon {
+    position: absolute;
+    width: 82px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
+    cursor: pointer;
+    z-index: 20;
+    transition: transform 0.2s ease;
+    padding: 6px;
+    border-radius: 12px;
+  }
+  .icon:hover { transform: scale(1.08); background: rgba(255,255,255,0.35); }
+  .icon:active { transform: scale(0.95); }
+  .icon .icon-emoji {
+    font-size: 2.4rem;
+    filter: drop-shadow(0 4px 8px rgba(180, 60, 100, 0.4));
+  }
+  .icon .icon-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #7a2e55;
+    text-shadow: 0 1px 0 rgba(255,255,255,0.8);
+    text-align: center;
+    background: rgba(255,255,255,0.75);
+    padding: 2px 8px;
+    border-radius: 10px;
+    line-height: 1.1;
+    word-break: break-word;
+  }
+
+  /* icon layout */
+  .icon.icon-1 { top: 68px;  left: 18px; }
+  .icon.icon-2 { top: 168px; left: 18px; }
+  .icon.icon-3 { top: 268px; left: 18px; }
+  .icon.icon-4 { top: 68px;  right: 18px; }
+  .icon.icon-5 { top: 168px; right: 18px; }
+  .icon.icon-6 { top: 268px; right: 18px; }
+
+  /* ============================================
+     WINDOWS — draggable, closable
+     ============================================ */
+  .window {
+    position: absolute;
+    width: min(88vw, 460px);
+    background: #fff6ec;
+    border-radius: 14px;
+    box-shadow:
+      0 30px 60px -14px rgba(150, 60, 100, 0.55),
+      0 0 0 2px #ffb8d8,
+      inset 0 0 0 1px #fff;
+    overflow: hidden;
+    z-index: 100;
+    transform: scale(0.7);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s ease;
+  }
+  .window.open {
+    transform: scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .window-header {
+    height: 38px;
+    background: linear-gradient(180deg, #ff8fbd, #ff5f9e);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 0.85rem;
+    cursor: grab;
+    touch-action: none;
+  }
+  .window-header:active { cursor: grabbing; }
+  .window-title {
+    font-family: 'VT323', monospace;
+    font-size: 1.2rem;
+    color: #fff;
+    letter-spacing: 0.03em;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .window-close {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: #fff;
+    color: #c2478a;
+    font-weight: 800;
+    font-size: 0.8rem;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+  }
+  .window-body {
+    padding: 1.1rem;
+    max-height: 60vh;
+    overflow-y: auto;
+    color: #3a1a2a;
+  }
+
+  /* specific window content */
+  .notepad {
+    background: #fffdf5;
+    font-family: 'Caveat', cursive;
+    font-size: 1.35rem;
+    line-height: 1.5;
+    padding: 0.8rem;
+    border-radius: 8px;
+    border: 1.5px dashed #ffb8d8;
+    white-space: pre-wrap;
+    min-height: 200px;
+  }
+  .notepad .cursor-blink {
+    display: inline-block;
+    width: 2px; height: 1.1rem;
+    background: #c2478a;
+    vertical-align: middle;
+    animation: blink 0.8s step-end infinite;
+    margin-left: 2px;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .photo-viewer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+  }
+  .photo-viewer img {
+    width: 100%;
+    max-width: 260px;
+    border-radius: 12px;
+    box-shadow: 0 10px 24px -8px rgba(180, 60, 100, 0.5), 0 0 0 3px #fff, 0 0 0 5px #ffb8d8;
+    transform: rotate(-1.5deg);
+    animation: photoSwing 4s ease-in-out infinite;
+  }
+  @keyframes photoSwing {
+    0%,100% { transform: rotate(-1.5deg); }
+    50% { transform: rotate(1.5deg); }
+  }
+  .photo-caption {
+    font-family: 'Great Vibes', cursive;
+    font-size: 1.55rem;
+    color: #c2478a;
+    text-align: center;
+  }
+
+  /* terminal */
+  .terminal {
+    background: #150a1e;
+    font-family: 'VT323', monospace;
+    font-size: 1.15rem;
+    color: #ffb8d8;
+    padding: 0.9rem;
+    border-radius: 6px;
+    min-height: 220px;
+    max-height: 280px;
+    overflow-y: auto;
+    line-height: 1.35;
+  }
+  .terminal .green { color: #a8f5c0; }
+  .terminal .yellow { color: #ffe08a; }
+  .terminal .pink { color: #ff8ac0; }
+  .terminal .cursor {
+    display: inline-block;
+    width: 0.6rem; height: 1rem;
+    background: #ff8ac0;
+    vertical-align: middle;
+    animation: blink 0.8s step-end infinite;
+  }
+
+  /* music player */
+  .player {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    align-items: center;
+    padding: 0.4rem 0;
+  }
+  .player .disc {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background:
+      repeating-radial-gradient(circle at 50% 50%, #2a1030 0, #2a1030 4px, #3a2040 4px, #3a2040 8px),
+      radial-gradient(circle at 50% 50%, #ff8ac0 0 30%, #c2478a 30% 32%, transparent 32%);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4), 0 0 0 4px #ffb8d8;
+    animation: spin 6s linear infinite;
+    position: relative;
+  }
+  .player .disc::after {
+    content: '';
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    width: 30px; height: 30px;
+    border-radius: 50%;
+    background: #ffb8d8;
+    box-shadow: inset 0 0 0 4px #c2478a;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .player.paused .disc { animation-play-state: paused; }
+  .player-song {
+    font-family: 'Caveat', cursive;
+    font-size: 1.25rem;
+    color: #7a2e55;
+    text-align: center;
+  }
+  .player-btn {
+    border: none;
+    background: linear-gradient(135deg, #ff7eb3, #c95cff);
+    color: #fff;
+    font-weight: 700;
+    padding: 0.6rem 1.4rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 18px -6px rgba(255, 80, 160, 0.6);
+  }
+
+  /* locked file */
+  .locked-file {
+    text-align: center;
+    padding: 0.5rem;
+  }
+  .locked-icon {
+    font-size: 3rem;
+    margin-bottom: 0.5rem;
+    animation: wiggle 1.5s ease-in-out infinite;
+  }
+  @keyframes wiggle {
+    0%,100% { transform: rotate(-4deg) scale(1); }
+    50% { transform: rotate(4deg) scale(1.1); }
+  }
+  .locked-msg {
+    font-family: 'Caveat', cursive;
+    font-size: 1.25rem;
+    color: #7a2e55;
+    margin-bottom: 0.8rem;
+    line-height: 1.5;
+  }
+  .locked-btn {
+    border: none;
+    background: linear-gradient(135deg, #ff7eb3, #ff5f9e);
+    color: #fff;
+    font-weight: 700;
+    padding: 0.65rem 1.3rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.88rem;
+    margin: 0 0.3rem 0.5rem 0;
+    box-shadow: 0 8px 18px -6px rgba(255, 80, 160, 0.6);
+    transition: transform 0.25s ease;
+  }
+  .locked-btn:hover { transform: translateY(-3px); }
+  .locked-btn.no { background: linear-gradient(135deg, #b8b8c8, #8a8a9a); box-shadow: 0 8px 18px -6px rgba(0,0,0,0.3); }
+  .locked-unlocked {
+    font-family: 'Caveat', cursive;
+    font-size: 1.3rem;
+    color: #c2478a;
+    line-height: 1.5;
+    padding: 0.4rem 0;
+    display: none;
+  }
+  .locked-file.unlocked .locked-unlocked { display: block; }
+  .locked-file.unlocked .locked-icon { animation: none; }
+  .locked-file.unlocked .locked-msg, .locked-file.unlocked .locked-btns { display: none; }
+
+  /* ============================================
+     ERROR POPUP — adorable one
+     ============================================ */
+  .error-popup {
+    position: fixed;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%) scale(0.6);
+    background: #fff;
+    border-radius: 16px;
+    padding: 1.2rem 1.4rem;
+    max-width: 320px;
+    width: 86vw;
+    box-shadow:
+      0 30px 60px -14px rgba(150, 60, 100, 0.7),
+      0 0 0 2px #ffb8d8;
+    z-index: 300;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  .error-popup.show {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .error-popup .ep-icon {
+    font-size: 2.6rem;
+    margin-bottom: 0.4rem;
+    display: inline-block;
+    animation: pulseHeart 1.4s ease-in-out infinite;
+  }
+  @keyframes pulseHeart {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+  .error-popup .ep-title {
+    font-family: 'VT323', monospace;
+    font-size: 1.4rem;
+    color: #c2478a;
+    margin-bottom: 0.4rem;
+    letter-spacing: 0.04em;
+  }
+  .error-popup .ep-body {
+    font-family: 'Caveat', cursive;
+    font-size: 1.25rem;
+    color: #3a1a2a;
+    line-height: 1.4;
+    margin-bottom: 0.9rem;
+  }
+  .error-popup .ep-ok {
+    border: none;
+    background: linear-gradient(135deg, #ff7eb3, #c95cff);
+    color: #fff;
+    font-weight: 700;
+    padding: 0.6rem 1.5rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    box-shadow: 0 8px 18px -6px rgba(255, 80, 160, 0.6);
+  }
+
+  /* ============================================
+     PIXEL CAT walking around
+     ============================================ */
+  #pixelCat {
+    position: fixed;
+    bottom: 60px;
+    left: -80px;
+    font-size: 2rem;
+    z-index: 40;
+    animation: catWalk 26s linear infinite;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.25));
+  }
+  @keyframes catWalk {
+    0% { left: -80px; transform: scaleX(1); }
+    49% { left: calc(100vw + 80px); transform: scaleX(1); }
+    50% { left: calc(100vw + 80px); transform: scaleX(-1); }
+    99% { left: -80px; transform: scaleX(-1); }
+    100% { left: -80px; transform: scaleX(1); }
+  }
+  /* meow bubble */
+  .cat-bubble {
+    position: fixed;
+    bottom: 100px;
+    font-family: 'Caveat', cursive;
+    font-size: 1.1rem;
+    background: #fff;
+    border-radius: 14px;
+    padding: 0.3rem 0.7rem;
+    box-shadow: 0 6px 14px rgba(0,0,0,0.2);
+    color: #c2478a;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 60;
+  }
+  .cat-bubble.show {
+    opacity: 1;
+    animation: bubbleFloat 2s ease-out forwards;
+  }
+  @keyframes bubbleFloat {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(-30px); opacity: 0; }
+  }
+
+  /* ============================================
+     TASKBAR
+     ============================================ */
+  .taskbar {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 48px;
+    background: linear-gradient(180deg, #ffb8d8, #ff8fbd);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    padding: 0 0.8rem;
+    box-shadow: 0 -4px 14px rgba(255, 100, 160, 0.4);
+    z-index: 50;
+  }
+  .taskbar-btn {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: linear-gradient(135deg, #ff7eb3, #c95cff);
+    color: #fff;
+    font-size: 1.05rem;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 6px 14px rgba(180, 60, 100, 0.45);
+    transition: transform 0.2s ease;
+  }
+  .taskbar-btn:hover { transform: scale(1.1); }
+  .taskbar-btn:active { transform: scale(0.92); }
+
+  /* ============================================
+     TAP TO START COVER
+     ============================================ */
+  #tapCover {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: radial-gradient(circle at center, #ffd9ec 0%, #ffb8d8 60%, #c0a0ff 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2rem;
+    cursor: pointer;
+    transition: opacity 0.9s ease, visibility 0.9s ease;
+  }
+  #tapCover.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .cover-icon {
+    font-size: 4rem;
+    margin-bottom: 1rem;
+    animation: coverBounce 1.6s ease-in-out infinite;
+  }
+  @keyframes coverBounce {
+    0%,100% { transform: translateY(0) rotate(-4deg); }
+    50% { transform: translateY(-14px) rotate(4deg); }
+  }
+  .cover-title {
+    font-family: 'VT323', monospace;
+    font-size: clamp(2rem, 8vw, 3.2rem);
+    color: #7a2e55;
+    text-shadow: 0 2px 0 #fff;
+    margin-bottom: 0.4rem;
+  }
+  .cover-sub {
+    font-family: 'Caveat', cursive;
+    font-size: 1.35rem;
+    color: #8a3a6c;
+    max-width: 340px;
+    line-height: 1.5;
+    margin-bottom: 1.6rem;
+  }
+  .cover-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: linear-gradient(135deg, #ff7eb3, #c95cff);
+    color: #fff;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 0.9rem 2rem;
+    border-radius: 999px;
+    box-shadow: 0 12px 26px -6px rgba(255, 80, 160, 0.7);
+    animation: pulseBtn 2s ease-in-out infinite;
+  }
+  @keyframes pulseBtn {
+    0%,100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  /* music button */
+  .music-btn {
+    position: fixed;
+    bottom: 1.2rem;
+    right: 1.2rem;
+    z-index: 800;
+    width: 46px; height: 46px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    background: linear-gradient(135deg, #ff7eb3, #c95cff);
+    color: #fff;
+    font-size: 1.15rem;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 24px -6px rgba(255, 90, 160, 0.7);
+    cursor: pointer;
+  }
+  .music-btn.playing { animation: spin 6s linear infinite; }
+
+  /* responsive */
+  @media (max-width: 500px) {
+    .icon { width: 68px; }
+    .icon .icon-emoji { font-size: 2rem; }
+    .icon .icon-label { font-size: 0.62rem; }
+    .icon.icon-1 { top: 58px; left: 12px; }
+    .icon.icon-2 { top: 148px; left: 12px; }
+    .icon.icon-3 { top: 238px; left: 12px; }
+    .icon.icon-4 { top: 58px; right: 12px; }
+    .icon.icon-5 { top: 148px; right: 12px; }
+    .icon.icon-6 { top: 238px; right: 12px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- DESKTOP -->
+  <div id="desktop">
+    <div class="topbar">
+      <div class="topbar-left">
+        <span class="topbar-icon">💖</span>
+        <span>Bhondu.exe</span>
+      </div>
+      <div class="topbar-right" id="clock">00:00</div>
+    </div>
+
+    <!-- ICONS -->
+    <div class="icon icon-1" data-window="notepad">
+      <div class="icon-emoji">📝</div>
+      <div class="icon-label">From Satyam.txt</div>
+    </div>
+    <div class="icon icon-2" data-window="photo">
+      <div class="icon-emoji">🖼️</div>
+      <div class="icon-label">Bhondu.jpg</div>
+    </div>
+    <div class="icon icon-3" data-window="terminal">
+      <div class="icon-emoji">💻</div>
+      <div class="icon-label">terminal.exe</div>
+    </div>
+    <div class="icon icon-4" data-window="music">
+      <div class="icon-emoji">🎵</div>
+      <div class="icon-label">song.mp3</div>
+    </div>
+    <div class="icon icon-5" data-window="locked">
+      <div class="icon-emoji">🔒</div>
+      <div class="icon-label">main_maarungi_Satyam.sys</div>
+    </div>
+    <div class="icon icon-6" data-window="about">
+      <div class="icon-emoji">💌</div>
+      <div class="icon-label">about_us.md</div>
+    </div>
+
+    <!-- WINDOWS -->
+    <div class="window" id="win-notepad">
+      <div class="window-header">
+        <div class="window-title">📝 From Satyam.txt — Notepad</div>
+        <button class="window-close" data-close="notepad">✕</button>
+      </div>
+      <div class="window-body">
+        <div class="notepad" id="notepadText"></div>
+      </div>
+    </div>
+
+    <div class="window" id="win-photo">
+      <div class="window-header">
+        <div class="window-title">🖼️ Bhondu.jpg — Photo Viewer</div>
+        <button class="window-close" data-close="photo">✕</button>
+      </div>
+      <div class="window-body">
+        <div class="photo-viewer">
+          <img src="Bhondu.jpg" alt="Bhondu" />
+          <div class="photo-caption">my favorite person 💌</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="window" id="win-terminal">
+      <div class="window-header">
+        <div class="window-title">💻 terminal.exe</div>
+        <button class="window-close" data-close="terminal">✕</button>
+      </div>
+      <div class="window-body">
+        <div class="terminal" id="terminalText"></div>
+      </div>
+    </div>
+
+    <div class="window" id="win-music">
+      <div class="window-header">
+        <div class="window-title">🎵 song.mp3 — Music Player</div>
+        <button class="window-close" data-close="music">✕</button>
+      </div>
+      <div class="window-body">
+        <div class="player" id="player">
+          <div class="disc"></div>
+          <div class="player-song">"Until I Found You" — Stephen Sanchez</div>
+          <button class="player-btn" id="playerToggle">▶ Play</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="window" id="win-locked">
+      <div class="window-header">
+        <div class="window-title">🔒 main_maarungi_Satyam.sys</div>
+        <button class="window-close" data-close="locked">✕</button>
+      </div>
+      <div class="window-body">
+        <div class="locked-file" id="lockedFile">
+          <div class="locked-icon">😤</div>
+          <div class="locked-msg">
+            Access denied. This file is locked. 🔒<br>
+            To unlock, you must agree to: <b>"Nahi maarungi Satyam."</b>
+          </div>
+          <div class="locked-btns">
+            <button class="locked-btn" id="lockedAgree">I won't 😇</button>
+            <button class="locked-btn no" id="lockedNo">Nahi maarungi na 😤</button>
+          </div>
+          <div class="locked-unlocked">
+            Unlocked. ✅<br>
+            Good girl, Bhondu. I knew you wouldn't. 💖<br>
+            <span style="font-size:0.9em;opacity:0.7">(But honestly? You can. I'd let you.)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="window" id="win-about">
+      <div class="window-header">
+        <div class="window-title">💌 about_us.md</div>
+        <button class="window-close" data-close="about">✕</button>
+      </div>
+      <div class="window-body">
+        <div class="notepad">
+          <b># System Info</b>
+          <br><br>
+          <b>OS:</b> Bhondu OS 1.0
+          <br>
+          <b>User:</b> Laiba (a.k.a. Bhondu)
+          <br>
+          <b>Admin:</b> Satyam
+          <br>
+          <b>Location:</b> Far apart — but always close
+          <br>
+          <b>Status:</b> Loved, missed, and always chosen
+          <br><br>
+          <b>Special Note:</b> "main_maarungi_Satyam 😤" is a protected system file. Do not delete.
+          <br><br>
+          — <i>Satyam 💌</i>
+        </div>
+      </div>
+    </div>
+
+    <!-- TASKBAR -->
+    <div class="taskbar">
+      <div class="taskbar-btn" title="Love letter" onclick="openWin('notepad')">📝</div>
+      <div class="taskbar-btn" title="Photo" onclick="openWin('photo')">🖼️</div>
+      <div class="taskbar-btn" title="Terminal" onclick="openWin('terminal')">💻</div>
+      <div class="taskbar-btn" title="Music" onclick="openWin('music')">🎵</div>
+      <div class="taskbar-btn" title="Locked file" onclick="openWin('locked')">🔒</div>
+    </div>
+
+    <!-- pixel cat -->
+    <div id="pixelCat">🐱</div>
+  </div>
+
+  <!-- ERROR POPUP (show once) -->
+  <div class="error-popup" id="errorPopup">
+    <div class="ep-icon">💖</div>
+    <div class="ep-title">system_warning.exe</div>
+    <div class="ep-body">
+      Warning: Bhondu is too cute to handle.<br>
+      System may overheat from smiling.
+    </div>
+    <button class="ep-ok" id="errorOk">Okay fine 😅</button>
+  </div>
+
+  <!-- MUSIC -->
+  <button class="music-btn" id="musicBtn" aria-label="Toggle music">🎵</button>
+  <audio id="bgMusic" loop preload="auto">
+    <source src="song.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- TAP COVER -->
+  <div id="tapCover">
+    <div class="cover-icon">🖥️</div>
+    <h1 class="cover-title">Bhondu.exe</h1>
+    <p class="cover-sub">
+      A little operating system I coded for you.<br>
+      Tap anywhere to boot it up 💖
+    </p>
+    <div class="cover-btn">⚡ Tap to boot</div>
+  </div>
+
+<script>
+  /* ============================================================
+     BOOT COVER
+     ============================================================ */
+  const tapCover = document.getElementById('tapCover');
+  const bgMusic = document.getElementById('bgMusic');
+  const musicBtn = document.getElementById('musicBtn');
+
+  bgMusic.loop = true;
+  bgMusic.volume = 0.55;
+
+  function startMusic() {
+    bgMusic.play().then(() => {
+      musicBtn.classList.add('playing');
+      musicBtn.textContent = '🎶';
+    }).catch(() => {});
+  }
+  function stopMusic() {
+    bgMusic.pause();
+    musicBtn.classList.remove('playing');
+    musicBtn.textContent = '🎵';
+  }
+  musicBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (bgMusic.paused) startMusic();
+    else stopMusic();
+  });
+  bgMusic.addEventListener('ended', () => {
+    bgMusic.currentTime = 0;
+    bgMusic.play().catch(() => {});
+  });
+
+  tapCover.addEventListener('click', () => {
+    tapCover.classList.add('hide');
+    startMusic();
+    setTimeout(() => showErrorPopup(), 900);
+  });
+  tapCover.addEventListener('touchstart', () => {
+    tapCover.classList.add('hide');
+    startMusic();
+    setTimeout(() => showErrorPopup(), 900);
+  }, { passive: true });
+
+  /* ============================================================
+     CLOCK
+     ============================================================ */
+  function updateClock() {
+    const d = new Date();
+    const hh = String(d.getHours()).padStart(2, '0');
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    document.getElementById('clock').textContent = `${hh}:${mm}`;
+  }
+  updateClock();
+  setInterval(updateClock, 30000);
+
+  /* ============================================================
+     FLOATING BG HEARTS
+     ============================================================ */
+  const heartEmojis = ['💖', '💗', '💕', '🌸', '✨', '💞'];
+  function spawnBgHeart() {
+    const el = document.createElement('div');
+    el.className = 'bg-heart';
+    el.textContent = heartEmojis[Math.floor(Math.random() * heartEmojis.length)];
+    el.style.left = (Math.random() * 100) + 'vw';
+    el.style.bottom = '-40px';
+    el.style.fontSize = (Math.random() * 1.2 + 1) + 'rem';
+    const dur = Math.random() * 10 + 12;
+    el.style.animationDuration = dur + 's';
+    document.getElementById('desktop').appendChild(el);
+    setTimeout(() => el.remove(), dur * 1000 + 500);
+  }
+  setInterval(spawnBgHeart, 900);
+  for (let i = 0; i < 8; i++) setTimeout(spawnBgHeart, i * 200);
+
+  /* ============================================================
+     WINDOW SYSTEM
+     ============================================================ */
+  const windows = {
+    notepad: document.getElementById('win-notepad'),
+    photo: document.getElementById('win-photo'),
+    terminal: document.getElementById('win-terminal'),
+    music: document.getElementById('win-music'),
+    locked: document.getElementById('win-locked'),
+    about: document.getElementById('win-about')
+  };
+
+  let zIndexCounter = 100;
+
+  function openWin(name) {
+    const w = windows[name];
+    if (!w) return;
+
+    // close others for a cleaner feel (optional — keep only one open at a time)
+    Object.values(windows).forEach(x => x.classList.remove('open'));
+
+    // position window in center-top area
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    w.style.left = '50%';
+    w.style.top = '50%';
+    w.style.transform = 'translate(-50%, -50%) scale(0.7)';
+    w.style.zIndex = ++zIndexCounter;
+    w.classList.add('open');
+
+    // trigger content actions
+    if (name === 'notepad') startNotepad();
+    if (name === 'terminal') startTerminal();
+    if (name === 'music') setupMusicWindow();
+  }
+
+  // close buttons
+  document.querySelectorAll('.window-close').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const name = btn.dataset.close;
+      if (windows[name]) windows[name].classList.remove('open');
+    });
+  });
+
+  // icon click
+  document.querySelectorAll('.icon').forEach(icon => {
+    icon.addEventListener('click', () => openWin(icon.dataset.window));
+  });
+
+  // window dragging (pointer)
+  Object.values(windows).forEach(win => {
+    const header = win.querySelector('.window-header');
+    let dragging = false, offsetX = 0, offsetY = 0;
+    let startX = 0, startY = 0;
+
+    function startDrag(x, y) {
+      dragging = true;
+      const rect = win.getBoundingClientRect();
+      offsetX = x - rect.left;
+      offsetY = y - rect.top;
+    }
+    function moveDrag(x, y) {
+      if (!dragging) return;
+      win.style.transform = 'none';
+      win.style.left = (x - offsetX) + 'px';
+      win.style.top = (y - offsetY) + 'px';
+    }
+    function endDrag() { dragging = false; }
+
+    header.addEventListener('pointerdown', (e) => {
+      startDrag(e.clientX, e.clientY);
+      header.setPointerCapture(e.pointerId);
+    });
+    header.addEventListener('pointermove', (e) => {
+      if (dragging) moveDrag(e.clientX, e.clientY);
+    });
+    header.addEventListener('pointerup', endDrag);
+    header.addEventListener('pointercancel', endDrag);
+
+    // touch
+    header.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      startDrag(t.clientX, t.clientY);
+    }, { passive: true });
+    header.addEventListener('touchmove', (e) => {
+      const t = e.touches[0];
+      moveDrag(t.clientX, t.clientY);
+    }, { passive: true });
+    header.addEventListener('touchend', endDrag);
+  });
+
+  /* ============================================================
+     NOTEPAD — typewriter letter
+     ============================================================ */
+  const notepadText = document.getElementById('notepadText');
+  const letterFull = `Dear Bhondu,
+
+We haven't met yet — but you already feel like home.
+
+You know that thing you say? "main maarungi Satyam😤"
+I laugh every single time. Don't ever stop saying it.
+
+You're far away and yet you're the person I want to tell everything to.
+The good news. The boring news. The bad news. You.
+
+I made this little operating system for you — because you deserve
+something that took effort. You're my favorite person, Laiba.
+
+One day the distance ends. Until then — this is yours.
+
+— Satyam 💌`;
+
+  let notepadStarted = false;
+
+  function startNotepad() {
+    notepadStarted = true;
+    notepadText.innerHTML = '';
+    let i = 0;
+    function type() {
+      if (i <= letterFull.length) {
+        notepadText.innerHTML = letterFull.slice(0, i) + '<span class="cursor-blink"></span>';
+        i++;
+        setTimeout(type, 28);
+      } else {
+        notepadText.innerHTML = letterFull;
+      }
+    }
+    type();
+  }
+
+  /* ============================================================
+     TERMINAL — fake commands
+     ============================================================ */
+  const terminalText = document.getElementById('terminalText');
+  const terminalLines = [
+    { text: 'bhondu@love-os:~$ sudo love Laiba', class: 'green' },
+    { text: '[sudo] password for Satyam: ********', class: 'yellow' },
+    { text: 'Permission granted. Loading love...', class: 'pink' },
+    { text: '> 100% loaded 💖', class: 'green' },
+    { text: 'bhondu@love-os:~$ status --bhondu', class: 'green' },
+    { text: '> Status: My favorite person', class: 'pink' },
+    { text: '> Mood: Cute (as always)', class: 'yellow' },
+    { text: 'bhondu@love-os:~$ open heart', class: 'green' },
+    { text: '> ♥ open. ♥ yours. ♥ always.', class: 'pink' },
+    { text: 'bhondu@love-os:~$ run --marriage', class: 'green' },
+    { text: '> ETA: When we finally meet 💍', class: 'yellow' },
+    { text: 'bhondu@love-os:~$ ', class: 'green' }
+  ];
+
+  let terminalStarted = false;
+
+  function startTerminal() {
+    terminalStarted = true;
+    terminalText.innerHTML = '';
+    let lineIdx = 0, charIdx = 0;
+
+    function type() {
+      if (lineIdx >= terminalLines.length) return;
+      const line = terminalLines[lineIdx];
+      if (charIdx === 0) {
+        const div = document.createElement('div');
+        div.className = line.class;
+        terminalText.appendChild(div);
+        terminalText.scrollTop = terminalText.scrollHeight;
+      }
+      const currentDiv = terminalText.lastChild;
+      if (charIdx < line.text.length) {
+        currentDiv.textContent += line.text[charIdx];
+        charIdx++;
+        setTimeout(type, 28);
+      } else {
+        lineIdx++;
+        charIdx = 0;
+        setTimeout(type, 300);
+      }
+    }
+    type();
+  }
+
+  /* ============================================================
+     MUSIC WINDOW
+     ============================================================ */
+  const playerToggle = document.getElementById('playerToggle');
+  const playerEl = document.getElementById('player');
+  let playerBound = false;
+
+  function setupMusicWindow() {
+    if (playerBound) return;
+    playerBound = true;
+    playerToggle.addEventListener('click', () => {
+      if (bgMusic.paused) {
+        startMusic();
+        playerToggle.textContent = '⏸ Pause';
+        playerEl.classList.remove('paused');
+      } else {
+        stopMusic();
+        playerToggle.textContent = '▶ Play';
+        playerEl.classList.add('paused');
+      }
+    });
+  }
+
+  /* ============================================================
+     LOCKED FILE
+     ============================================================ */
+  const lockedFile = document.getElementById('lockedFile');
+  document.getElementById('lockedAgree').addEventListener('click', () => {
+    lockedFile.classList.add('unlocked');
+  });
+  document.getElementById('lockedNo').addEventListener('click', () => {
+    // playfully shuffle
+    lockedFile.style.animation = 'wiggle 0.3s ease 3';
+    setTimeout(() => lockedFile.style.animation = '', 1000);
+  });
+
+  /* ============================================================
+     ERROR POPUP
+     ============================================================ */
+  const errorPopup = document.getElementById('errorPopup');
+  function showErrorPopup() {
+    errorPopup.classList.add('show');
+  }
+  document.getElementById('errorOk').addEventListener('click', () => {
+    errorPopup.classList.remove('show');
+    // after dismissing → open the love letter automatically
+    setTimeout(() => openWin('notepad'), 500);
+  });
+
+  /* ============================================================
+     CAT MEOWS
+     ============================================================ */
+  const meowPool = ['meow!', 'bhondu! 🐱', 'purrr...', 'mew mew!', 'hey cutie 🐱', 'feed me 🐟'];
+  setInterval(() => {
+    const catRect = document.getElementById('pixelCat').getBoundingClientRect();
+    if (catRect.left > 0 && catRect.right < window.innerWidth) {
+      const bubble = document.createElement('div');
+      bubble.className = 'cat-bubble show';
+      bubble.textContent = meowPool[Math.floor(Math.random() * meowPool.length)];
+      bubble.style.left = catRect.left + 'px';
+      bubble.style.bottom = (window.innerHeight - catRect.top + 8) + 'px';
+      document.body.appendChild(bubble);
+      setTimeout(() => bubble.remove(), 2200);
+    }
+  }, 6000);
+</script>
+</body>
+</html>
